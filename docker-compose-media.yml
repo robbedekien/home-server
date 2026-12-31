@@ -155,6 +155,40 @@ services:
       - 1.1.1.1
     restart: unless-stopped
 
+  # Dutch/Flemish usenet index (Spotnet), served to Prowlarr as Generic Newznab at http://spotweb.
+  # LAN only: registration is open and admin/spotweb is the default login until changed in the UI.
+  spotweb:
+    image: erikdevries/spotweb:latest
+    container_name: spotweb
+    environment:
+      TZ: Europe/Brussels
+      CRON_INTERVAL: "*/15 * * * *"
+      DB_ENGINE: pdo_pgsql
+      DB_HOST: spotweb-db
+      DB_PORT: 5432
+      DB_NAME: spotweb
+      DB_USER: spotweb
+      DB_PASS: ${SPOTWEB_DB_PASSWORD:-spotweb} # db has no published port
+    ports:
+      - "8085:80"
+    dns:
+      - 192.168.4.61
+      - 1.1.1.1
+    depends_on:
+      - spotweb-db
+    restart: unless-stopped
+
+  spotweb-db:
+    image: postgres:17
+    container_name: spotweb-db
+    environment:
+      POSTGRES_USER: spotweb
+      POSTGRES_PASSWORD: ${SPOTWEB_DB_PASSWORD:-spotweb}
+      POSTGRES_DB: spotweb
+    volumes:
+      - /volume2/docker/services/spotweb/db:/var/lib/postgresql/data
+    restart: unless-stopped
+
   overseerr:
     image: sctx/overseerr:latest
     container_name: overseerr
